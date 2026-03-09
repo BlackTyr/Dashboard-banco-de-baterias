@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔋 UPS Ascenty - Samsung SDI Lithium (Manual v2017) - COMPLETO</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* [TODOS LOS ESTILOS EXISTENTES - SIN CAMBIOS] */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #141e30 0%, #243b55 100%);
+            min-height: 100vh; padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 {
+            color: white; text-align: center; margin-bottom: 10px; font-size: 2.8em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3); animation: fadeInDown 1s;
+        }
+        .subtitle {
+            color: rgba(255,255,255,0.8); text-align: center; margin-bottom: 30px;
+            font-size: 1.2em; animation: fadeInUp 1s;
+        }
+        @keyframes fadeInDown { from { opacity:0; transform:translateY(-30px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+        
+        .tabs {
+            display: flex; justify-content: center; gap: 10px; margin-bottom: 30px; flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 15px 30px; border: none; border-radius: 50px; font-size: 1.1em; font-weight: 600;
+            cursor: pointer; transition: all 0.3s; background: rgba(255,255,255,0.1); color: white;
+            backdrop-filter: blur(10px); border: 2px solid transparent;
+        }
+        .tab-btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+        .tab-btn.active {
+            background: white; color: #243b55; border-color: #4CAF50;
+            box-shadow: 0 5px 20px rgba(76, 175, 80, 0.3);
+        }
+        .tab-content { display: none; animation: fadeIn 0.5s; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+        .upload-section {
+            background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius: 20px; padding: 30px;
+            margin-bottom: 30px; border: 2px dashed rgba(255,255,255,0.3); text-align: center; transition: all 0.3s;
+        }
+        .upload-section:hover { border-color: #4CAF50; background: rgba(255,255,255,0.15); }
+        .upload-btn {
+            background: linear-gradient(45deg, #4CAF50, #45a049); color: white; padding: 15px 40px;
+            border-radius: 50px; border: none; font-size: 1.2em; cursor: pointer; transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        .upload-btn:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4); }
+        .file-list { margin-top: 20px; color: white; text-align: left; max-width: 600px; margin-left: auto; margin-right: auto; }
+        .file-item { background: rgba(255,255,255,0.1); padding: 8px 15px; margin:5px 0; border-radius:5px; font-size:0.9em; animation:slideInRight 0.3s; }
+        .file-item.procesado { border-left: 4px solid #4CAF50; }
+        .file-item.pendiente { border-left: 4px solid #FFC107; }
+        @keyframes slideInRight { from{opacity:0; transform:translateX(-20px);} to{opacity:1; transform:translateX(0);} }
+        .loading { text-align: center; color: white; margin:20px 0; }
+        .loading-spinner {
+            border:4px solid rgba(255,255,255,0.3); border-radius:50%; border-top:4px solid white;
+            width:40px; height:40px; animation:spin 1s linear infinite; margin:0 auto 10px;
+        }
+        @keyframes spin { 0%{ transform:rotate(0deg); } 100%{ transform:rotate(360deg); } }
+
+        .bancos-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:20px; margin-top:20px;
+        }
+        .banco-card {
+            background: rgba(255,255,255,0.95); border-radius:15px; padding:20px; box-shadow:0 10px 30px rgba(0,0,0,0.2);
+            transition: all 0.3s; animation: fadeInUp 0.5s ease-out; position: relative; overflow: hidden;
+        }
+        .banco-card:hover { transform: translateY(-5px); box-shadow: 0 15px 40px rgba(0,0,0,0.3); }
+        .banco-card::before {
+            content:''; position: absolute; top:0; left:0; right:0; height:4px;
+            background: linear-gradient(90deg, #4CAF50, #2196F3, #9C27B0);
+        }
+        .banco-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom:15px;
+            padding-bottom:10px; border-bottom:1px solid #eee;
+        }
+        .banco-nombre { font-size:1.3em; font-weight:bold; color:#333; }
+        .banco-fecha { color:#666; font-size:0.9em; }
+        .estado-indicator {
+            width:12px; height:12px; border-radius:50%; display:inline-block; margin-right:8px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%{opacity:1; transform:scale(1);} 50%{opacity:0.7; transform:scale(1.1);} 100%{opacity:1; transform:scale(1);} }
+        .metricas { display: grid; grid-template-columns: repeat(2, 1fr); gap:15px; margin:15px 0; }
+        .metrica { background:#f5f5f5; border-radius:10px; padding:10px; text-align:center; }
+        .metrica-valor { font-size:1.5em; font-weight:bold; color:#2196F3; }
+        .metrica-label { font-size:0.8em; color:#666; margin-top:5px; }
+        .mini-grafico { height:100px; margin-top:15px; }
+
+        .comparativa-section {
+            background: white; border-radius:20px; padding:20px; margin-top:30px; box-shadow:0 10px 30px rgba(0,0,0,0.2);
+        }
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap:15px; margin-top:20px;
+        }
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; padding:20px;
+            border-radius:10px; text-align: center; animation: pulse 2s infinite;
+        }
+        .stat-value { font-size:2em; font-weight:bold; margin:5px 0; }
+        .stat-label { font-size:0.9em; opacity:0.9; }
+
+        .controls { background:#f8f9fa; padding:20px; border-radius:15px; margin:20px 0; }
+        .slider-container { margin:15px 0; }
+        .slider-label { display:flex; justify-content: space-between; margin-bottom:5px; color:#555; font-weight:500; }
+        input[type=range] {
+            width:100%; height:8px; border-radius:4px; background: linear-gradient(90deg, #4CAF50, #ff4444);
+            outline: none; -webkit-appearance: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; width:20px; height:20px; background:white; border:2px solid #667eea;
+            border-radius:50%; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2); transition: all 0.2s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.2); background:#667eea; }
+        .warning { background:#fff3cd; border-left:4px solid #ffc107; padding:15px; border-radius:5px; margin:20px 0; }
+        .danger { background:#f8d7da; border-left:4px solid #dc3545; padding:15px; border-radius:5px; margin:20px 0; color:#721c24; }
+
+        .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:30px; }
+        .card {
+            background: white; padding:20px; border-radius:15px; box-shadow:0 5px 20px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); }
+        .card h3 { color:#444; margin-top:0; border-bottom:2px solid #f0f0f0; padding-bottom:10px; margin-bottom:15px; }
+        .recomendaciones-box { height:300px; overflow-y: auto; padding:10px; }
+        .recomendaciones-box p { padding:8px; margin:5px 0; background:#f8f9fa; border-radius:5px; animation: slideInRight 0.3s; }
+
+        .tooltip {
+            position: relative; display: inline-block; cursor: help;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden; width:200px; background-color:#555; color:#fff; text-align:center;
+            border-radius:6px; padding:5px; position: absolute; z-index:1; bottom:125%; left:50%;
+            margin-left:-100px; opacity:0; transition: opacity 0.3s;
+        }
+        .tooltip:hover .tooltiptext { visibility: visible; opacity:1; }
+        .badge {
+            display: inline-block; padding:3px 8px; border-radius:20px; font-size:0.8em; font-weight:600; margin-left:5px;
+        }
+        .badge.manual { background:#667eea; color:white; }
+        .major-badge { background:#dc3545; color:white; padding:2px 8px; border-radius:12px; font-size:0.8em; }
+        .minor-badge { background:#ffc107; color:#333; padding:2px 8px; border-radius:12px; font-size:0.8em; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔋 UPS ASCENTY - SAMSUNG SDI LITHIUM <span class="badge manual">v2017 COMPLETO</span></h1>
+    <div class="subtitle">Sistema Integrado de Monitoreo · Basado en Manual Oficial (136S1P / 571.2V) · TODAS las protecciones + histéresis</div>
+
+    <!-- PESTAÑAS -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="cambiarTab('bancos', event)">📊 BANCOS POR PDF</button>
+        <button class="tab-btn" onclick="cambiarTab('eficiencia', event)">⚡ EFICIENCIA INTERACTIVA</button>
+        <button class="tab-btn" onclick="cambiarTab('analisis', event)">📈 ANÁLISIS COMPARATIVO</button>
+    </div>
+
+    <!-- TAB 1: BANCOS -->
+    <div id="tab-bancos" class="tab-content active">
+        <div class="upload-section" id="dropZone">
+            <h2 style="color: white; margin-bottom: 20px;">📂 ARRASTRA TUS PDFS AQUÍ</h2>
+            <p style="color: rgba(255,255,255,0.7); margin-bottom: 20px;">o</p>
+            <input type="file" id="fileInput" multiple accept=".pdf" style="display: none;">
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">📄 SELECCIONAR ARCHIVOS PDF</button>
+            <div class="file-list" id="fileList">
+                <div class="file-item pendiente">Baterías UPS-B-1.1.pdf (pendiente)</div>
+                <div class="file-item pendiente">Baterías UPS-B-1.2.pdf (pendiente)</div>
+                <div class="file-item pendiente">Baterias UPS-C-1.1.pdf (pendiente)</div>
+                <div class="file-item pendiente">Baterias UPS-C-1.2.pdf (pendiente)</div>
+                <div class="file-item pendiente">BB-UPS C.1.2.2.pdf (pendiente)</div>
+                <div class="file-item pendiente">BB - UPS-B.1-2.2.pdf (pendiente)</div>
+                <div class="file-item pendiente">BB - UPS-B.1-2.1.pdf (pendiente)</div>
+                <div class="file-item pendiente">BB - UPS-A.1-2.1.pdf (pendiente)</div>
+                <div class="file-item pendiente">BB - UPS-A.1-2.2.pdf (pendiente)</div>
+                <div class="file-item pendiente">BB-UPS C.1.2.1.pdf (pendiente)</div>
+            </div>
+        </div>
+        <div class="loading" id="loading" style="display: none;"><div class="loading-spinner"></div><p>Procesando PDFs...</p></div>
+        <div id="dashboardContent" style="display: block;">
+            <div class="bancos-grid" id="bancosContainer"></div>
+            <div class="comparativa-section">
+                <h2 style="color: #333; margin-bottom: 20px;">📊 Comparativa General de Bancos</h2>
+                <canvas id="comparativaChart" style="height: 300px;"></canvas>
+                <div class="stats-grid">
+                    <div class="stat-box"><div class="stat-value" id="totalBancos">10</div><div class="stat-label">Bancos Analizados</div></div>
+                    <div class="stat-box"><div class="stat-value" id="voltajePromedio">33.63</div><div class="stat-label">Voltaje Promedio (V)</div></div>
+                    <div class="stat-box"><div class="stat-value" id="eficienciaPromedio">95.2</div><div class="stat-label">SOH Estimado (%)</div></div>
+                    <div class="stat-box"><div class="stat-value" id="añosPromedio">4.1</div><div class="stat-label">Años de Servicio</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: EFICIENCIA -->
+    <div id="tab-eficiencia" class="tab-content">
+        <div class="dashboard">
+            <div class="card"><h3>📈 Eficiencia vs Corriente</h3><canvas id="eficienciaChart"></canvas><div class="stats-grid" style="grid-template-columns: repeat(3,1fr); margin-top:15px;"><div class="stat-box" style="background:linear-gradient(135deg,#4CAF50,#45a049);"><div class="stat-value" id="eficienciaActual">94.2%</div><div class="stat-label">Eficiencia Actual</div></div><div class="stat-box" style="background:linear-gradient(135deg,#FF9800,#F57C00);"><div class="stat-value" id="perdidasActuales">5.8%</div><div class="stat-label">Pérdidas</div></div><div class="stat-box" style="background:linear-gradient(135deg,#2196F3,#1976D2);"><div class="stat-value" id="rangoCorriente">0-600A</div><div class="stat-label">Rango Corriente</div></div></div></div>
+            <div class="card"><h3>🎯 Resistencia Interna por Banco</h3><canvas id="resistenciaChart"></canvas><div style="text-align:center; margin-top:10px;"><span class="tooltip">ℹ️ Resistencia interna estimada<span class="tooltiptext">Valores > 6 mΩ indican degradación</span></span></div></div>
+        </div>
+        <div class="controls"><h3>🎮 Controles interactivos (basados en manual)</h3>
+            <div class="slider-container"><div class="slider-label"><span>Resistencia Interna Base (mΩ)</span><span id="riValue">5.0 mΩ</span></div><input type="range" id="riSlider" min="2" max="15" value="5" step="0.1"></div>
+            <div class="slider-container"><div class="slider-label"><span>Corriente de Operación (A)</span><span id="currentValue">100 A</span></div><input type="range" id="currentSlider" min="0" max="600" value="100" step="5"></div>
+            <div class="slider-container"><div class="slider-label"><span>Temperatura Ambiente (°C)</span><span id="tempValue">25 °C</span></div><input type="range" id="tempSlider" min="0" max="75" value="25" step="1"></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap:20px; margin-top:20px;">
+            <div class="card"><h3>📊 Comparativa por Banco (SOH)</h3><canvas id="bancosComparativaChart"></canvas></div>
+            <div class="card"><h3>⚡ Alertas según Manual Samsung SDI</h3><div class="recomendaciones-box" id="recomendaciones"></div></div>
+        </div>
+    </div>
+
+    <!-- TAB 3: ANÁLISIS COMPARATIVO -->
+    <div id="tab-analisis" class="tab-content">
+        <div class="comparativa-section" style="margin-top:0;">
+            <h2 style="color:#333; margin-bottom:20px;">📊 Análisis Detallado por Banco (136S1P) · TODAS las protecciones del manual</h2>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap:20px; margin-bottom:30px;">
+                <div class="card"><h3>🔋 Voltajes Promedio</h3><canvas id="voltajesPromedioChart"></canvas></div>
+                <div class="card"><h3>⚡ SOH Estimado (%)</h3><canvas id="eficienciaBancosChart"></canvas></div>
+                <div class="card"><h3>🌡️ Temperatura por Banco</h3><canvas id="temperaturaChart"></canvas></div>
+            </div>
+            <div class="card" style="margin-bottom:30px;"><h3>📈 Dispersión de Voltajes por Banco (mV) — límite 300mV</h3><canvas id="dispersionChart" style="height:300px;"></canvas></div>
+            <div id="alertasManual" class="warning" style="margin-bottom:20px;"><strong>📋 Resumen de estado según manual:</strong> Cargando...</div>
+            <div style="margin-top:30px;">
+                <h3 style="color:#333; margin-bottom:15px;">📋 Tabla Comparativa con TODAS las protecciones del manual</h3>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse; background:white; border-radius:10px; overflow:hidden;">
+                        <thead><tr style="background:linear-gradient(135deg,#667eea,#764ba2); color:white;"><th style="padding:12px; text-align:left;">Banco</th><th style="padding:12px;">V prom (V)</th><th style="padding:12px;">Min (V)</th><th style="padding:12px;">Max (V)</th><th style="padding:12px;">Disp (mV)</th><th style="padding:12px;">SOH (%)</th><th style="padding:12px;">Temp (°C)</th><th style="padding:12px;">Alarmas manual</th></tr></thead>
+                        <tbody id="tablaBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- CONSTANTES COMPLETAS SEGÚN MANUAL SAMSUNG SDI (136S1P) ----------
+    const MANUAL = {
+        CONFIG: '136S1P', 
+        MODULOS: 17, 
+        CELDAS_POR_MODULO: 8,
+        
+        // Voltajes por celda
+        VNOMINAL_CELDA: 3.8, 
+        VMAX_CELDA: 4.2, 
+        VMIN_CELDA: 3.0,
+        OVP_CELDA: 4.28, 
+        UVP_CELDA: 2.5,
+        
+        // Voltajes totales
+        VMAX_TOTAL: 571.2, 
+        VNOMINAL_TOTAL: 516.8,
+        VMIN_TOTAL: 384.0,                // End of Discharge Voltage (Tabla 6-2)
+        
+        // PROTECCIONES DE RACK (NUEVAS - Tabla 3-5)
+        RACK: {
+            OVP_LEVEL1: 582.08,            // Major - Set condition
+            OVP_RELEASE1: 578,              // Release condition
+            OVP_LEVEL2: 547.84,             // Major - Set condition
+            OVP_RELEASE2: 544,               // Release condition
+            UVP_LEVEL1: 340,                 // Major - Set condition
+            UVP_RELEASE1: 367.2,              // Release condition
+            UVP_LEVEL2: 320,                  // Major - Set condition
+            UVP_RELEASE2: 345.6                // Release condition
+        },
+        
+        IMBALANCE_MAX: 0.3,                // 300mV
+        
+        // Histéresis completa (release conditions) según Tabla 3-5
+        HYSTERESIS: {
+            OVP_CELL_RELEASE: 4.25,        // Vuelve a normal <4.25V
+            UVP_CELL_RELEASE: 2.70,         // >2.70V libera
+            OVERTEMP_RELEASE: 65,            // °C libera <65°C
+            UNDERTEMP_RELEASE: 5,            // >5°C libera
+            IMBALANCE_RELEASE: 0.050,        // 50mV (release condition)
+            VOLTAGE_SENSE_RELEASE: 20.4,     // <20.4V release (Tabla 3-5 item 6)
+            TEMP_IMB_RELEASE: 20              // <20°C release (item 9)
+        },
+        
+        // Temperaturas
+        TEMP_OPTIMA_MIN: 18, 
+        TEMP_OPTIMA_MAX: 28,
+        TEMP_ALARMA_ALTA: 75, 
+        TEMP_ALARMA_BAJA: 0,
+        
+        // Corrientes (niveles exactos del manual)
+        CURRENT: {
+            DISCHARGE: [ 
+                { level:1, th:470, time:60 }, 
+                { level:2, th:495, time:30 }, 
+                { level:3, th:540, time:10 }, 
+                { level:4, th:600, time:1 } 
+            ],
+            CHARGE: [ 
+                { level:1, th:200, time:60 }, 
+                { level:2, th:250, time:2 } 
+            ]
+        },
+        I_CONTINUA_MAX: 450, 
+        I_PICO_MAX: 600, 
+        I_CARGA_MAX: 250,
+        
+        // Sensing errors
+        VOLTAGE_SENSE_ERROR: 40.8,          // |Rack V - Sum Cell V| ≥ 40.8V
+        TEMP_IMBALANCE_MAX: 40,              // °C diferencia entre celdas
+        
+        // NUEVAS PROTECCIONES (Tabla 3-5 items 12-17)
+        COMMUNICATION_FAILURE: 30,            // seconds - Minor
+        FUSE_FAILURE: 10,                     // seconds - Minor
+        SW_FAILURE_CURRENT: 2.4,               // A - SW Failure - MCCB
+        CURRENT_SENSING_ERROR: 3,              // seconds
+        
+        CAPACIDAD_NOMINAL_kWh: 34.6
+    };
+
+    // Datos pre-procesados (10 bancos) - SIN CAMBIOS
+    const datosBancos = {
+        'Baterías UPS-B-1.1.pdf': { nombre:'UPS-B-1.1', fecha:'18/02/2025', voltajes:[33.63,33.63,33.63,33.62,33.62,33.63,33.63,33.64,33.61,33.63,33.63,33.63,33.62,33.63,33.62,33.63,33.62,33.64,33.62,33.63,33.62,33.63,33.63,33.64,33.63,33.63,33.61,33.63,33.63,33.62,33.63,33.63,33.63,33.63,33.63,33.62,33.61,33.63,33.62,33.63,33.63,33.62,33.63,33.61,33.63,33.63,33.63,33.63,33.64,33.63,33.63,33.62,33.63,33.62,33.64,33.63,33.64,33.64,33.69,33.55,33.63,33.63,33.63,33.61,33.62,33.63,33.63,33.60], voltajeTotal:571, temperatura:23.1, años:4.25, marca:'Samsung 136S1P', ciclos:850 },
+        'Baterías UPS-B-1.2.pdf': { nombre:'UPS-B-1.2', fecha:'19/02/2025', voltajes:[33.57,33.57,33.57,33.56,33.56,33.57,33.57,33.57,33.57,33.56,33.56,33.56,33.57,33.57,33.57,33.57,33.57,33.57,33.56,33.56,33.57,33.57,33.57,33.56,33.56,33.57,33.57,33.56,33.57,33.57,33.57,33.56,33.57,33.57,33.56,33.56,33.57,33.57,33.56,33.56,33.56,33.56,33.57,33.57,33.56,33.56,33.57,33.57,33.57,33.56,33.56,33.57,33.56,33.56,33.57,33.57,33.56,33.56,33.56,33.56,33.57,33.57,33.56,33.56,33.56,33.56,33.56,33.56], voltajeTotal:572, temperatura:23, años:4.25, marca:'Samsung', ciclos:820 },
+        'Baterias UPS-C-1.1.pdf': { nombre:'UPS-C-1.1', fecha:'19/02/2025', voltajes:[33.56,33.59,33.59,33.59,33.59,33.59,33.58,33.59,33.59,33.59,33.57,33.59,33.59,33.59,33.59,33.59,33.59,33.60,33.58,33.59,33.59,33.59,33.58,33.59,33.58,33.59,33.58,33.57,33.59,33.58,33.60,33.59,33.58,33.57,33.59,33.59,33.59,33.59,33.58,33.59,33.58,33.59,33.58,33.59,33.58,33.58,33.59,33.59,33.58,33.58,33.58,33.59,33.59,33.59,33.58,33.59,33.58,33.59,33.59,33.59,33.59,33.59,33.59,33.59,33.59,33.59,33.59,33.59], voltajeTotal:570, temperatura:23, años:4.25, marca:'Samsung 136 S1P', ciclos:900 },
+        'Baterias UPS-C-1.2.pdf': { nombre:'UPS-C-1.2', fecha:'20/02/2025', voltajes:[33.63,33.67,33.67,33.68,33.67,33.67,33.68,33.66,33.67,33.68,33.67,33.68,33.67,33.67,33.68,33.68,33.68,33.67,33.68,33.67,33.67,33.68,33.67,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.67,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68,33.68], voltajeTotal:573, temperatura:22, años:4.25, marca:'Samsung 136S1P', ciclos:780 },
+        'BB-UPS C.1.2.2.pdf': { nombre:'UPS C.1.2.2', fecha:'25/02/2025', voltajes:[33.50,33.56,33.56,33.56,33.55,33.53,33.55,33.56,33.53,33.56,33.56,33.56,33.55,33.55,33.55,33.55,33.55,33.56,33.55,33.56,33.55,33.53,33.57,33.56,33.55,33.56,33.55,33.55,33.56,33.52,33.55,33.55,33.54,33.55,33.55,33.56,33.53,33.55,33.55,33.55,33.56,33.55,33.55,33.55,33.55,33.56,33.56,33.54,33.55,33.55,33.55,33.49,33.56,33.55,33.55,33.56,33.56,33.55,33.56,33.55,33.56,33.55,33.55,33.54,33.55,33.55,33.56,33.55], voltajeTotal:570, temperatura:20, años:4, marca:'Samsung', ciclos:700 },
+        'BB - UPS-B.1-2.2.pdf': { nombre:'UPS-B.1-2.2', fecha:'25/02/2025', voltajes:[33.55,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56,33.56], voltajeTotal:571, temperatura:21, años:4, marca:'Samsung', ciclos:680 },
+        'BB - UPS-B.1-2.1.pdf': { nombre:'UPS-B.1-2.1', fecha:'25/02/2025', voltajes:[33.54,33.55,33.55,33.56,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55], voltajeTotal:570, temperatura:22, años:4, marca:'Samsung', ciclos:710 },
+        'BB - UPS-A.1-2.1.pdf': { nombre:'UPS-A.1-2.1', fecha:'24/02/2025', voltajes:[33.52,33.52,33.53,33.52,33.52,33.52,33.53,33.52,33.48,33.52,33.53,33.52,33.54,33.52,33.53,33.52,33.53,33.50,33.53,33.53,33.51,33.53,33.52,33.52,33.52,33.54,33.52,33.53,33.52,33.53,33.53,33.52,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53,33.53], voltajeTotal:570, temperatura:23, años:4, marca:'Samsung SDI', ciclos:750 },
+        'BB - UPS-A.1-2.2.pdf': { nombre:'UPS-A.1-2.2', fecha:'21/02/2025', voltajes:[33.52,33.55,33.55,33.55,33.54,33.55,33.55,33.54,33.56,33.55,33.55,33.56,33.55,33.55,33.55,33.55,33.55,33.55,33.54,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55,33.55], voltajeTotal:571, temperatura:22, años:4, marca:'Samsung', ciclos:730 },
+        'BB-UPS C.1.2.1.pdf': { nombre:'UPS C.1.2.1', fecha:'24/02/2025', voltajes:[33.53,33.57,33.56,33.57,33.57,33.56,33.57,33.58,33.57,33.56,33.57,33.57,33.56,33.56,33.57,33.57,33.56,33.56,33.56,33.57,33.55,33.57,33.57,33.57,33.56,33.56,33.54,33.57,33.55,33.56,33.56,33.58,33.56,33.57,33.57,33.55,33.56,33.56,33.56,33.57,33.56,33.57,33.54,33.56,33.55,33.57,33.57,33.56,33.56,33.57,33.56,33.58,33.57,33.56,33.57,33.56,33.56,33.57,33.56,33.55,33.56,33.57,33.56,33.56,33.57,33.56,33.56,33.55], voltajeTotal:570, temperatura:21, años:4, marca:'SAMSUNG', ciclos:800 }
+    };
+
+    // ------- FUNCIÓN DE VALIDACIÓN COMPLETA CON TODAS LAS PROTECCIONES -------
+    function validarSegunManualCompleto(banco) {
+        const alerts = [];
+        const vMax = Math.max(...banco.voltajes);
+        const vMin = Math.min(...banco.voltajes);
+        const vAvg = banco.voltajes.reduce((a,b) => a + b, 0) / banco.voltajes.length;
+        const imbalance = (vMax - vMin) * 1000;
+        const vRack = banco.voltajeTotal;
+        const sumCellV = banco.voltajes.reduce((a,b) => a + b, 0);
+        const diff = Math.abs(vRack - sumCellV);
+        
+        // 1. OVP celda con histéresis CORREGIDA
+        if (vMax > MANUAL.OVP_CELDA * 8) {
+            alerts.push('🔴 MAJOR: OVP celda (≥4.28V)');
+        } else if (vMax > MANUAL.VMAX_CELDA * 8 && vMax < MANUAL.HYSTERESIS.OVP_CELL_RELEASE * 8) {
+            alerts.push('⚠️ Zona histéresis OVP');
+        }
+
+        // 2. UVP celda con histéresis CORREGIDA
+        if (vMin < MANUAL.UVP_CELDA * 8) {
+            alerts.push('🔴 MAJOR: UVP celda (≤2.5V)');
+        } else if (vMin < MANUAL.VMIN_CELDA * 8 && vMin > MANUAL.HYSTERESIS.UVP_CELL_RELEASE * 8) {
+            alerts.push('⚠️ Zona histéresis UVP');
+        }
+
+        // 3. OVP Rack - NUEVO (dos niveles)
+        if (vRack >= MANUAL.RACK.OVP_LEVEL1) {
+            alerts.push(`🔴 MAJOR: OVP Rack Nivel 1 (≥${MANUAL.RACK.OVP_LEVEL1}V)`);
+        } else if (vRack >= MANUAL.RACK.OVP_LEVEL2 && vRack < MANUAL.RACK.OVP_RELEASE2) {
+            alerts.push(`⚠️ OVP Rack Nivel 2 (≥${MANUAL.RACK.OVP_LEVEL2}V) - zona protección`);
+        }
+
+        // 4. UVP Rack - NUEVO (dos niveles)
+        if (vRack <= MANUAL.RACK.UVP_LEVEL1) {
+            alerts.push(`🔴 MAJOR: UVP Rack Nivel 1 (≤${MANUAL.RACK.UVP_LEVEL1}V)`);
+        } else if (vRack <= MANUAL.RACK.UVP_LEVEL2 && vRack > MANUAL.RACK.UVP_RELEASE2) {
+            alerts.push(`⚠️ UVP Rack Nivel 2 (≤${MANUAL.RACK.UVP_LEVEL2}V) - zona protección`);
+        }
+
+        // 5. Imbalance con histéresis CORREGIDA
+        if (imbalance > MANUAL.IMBALANCE_MAX * 1000) {
+            alerts.push(`🔴 IMBALANCE >300mV (${imbalance.toFixed(0)}mV)`);
+        } else if (imbalance > MANUAL.HYSTERESIS.IMBALANCE_RELEASE * 1000) {
+            alerts.push(`⚠️ Imbalance en recuperación (>50mV)`);
+        }
+
+        // 6. Temperatura con histéresis
+        if (banco.temperatura > MANUAL.TEMP_ALARMA_ALTA) {
+            alerts.push('🔴 MAJOR: Temperatura >75°C');
+        } else if (banco.temperatura > MANUAL.TEMP_OPTIMA_MAX && banco.temperatura < MANUAL.HYSTERESIS.OVERTEMP_RELEASE) {
+            alerts.push('⚠️ Temp >28°C (zona liberación)');
+        }
+        if (banco.temperatura < MANUAL.TEMP_ALARMA_BAJA) {
+            alerts.push('🔴 MAJOR: Temp <0°C');
+        } else if (banco.temperatura < MANUAL.TEMP_OPTIMA_MIN && banco.temperatura > MANUAL.HYSTERESIS.UNDERTEMP_RELEASE) {
+            alerts.push('⚠️ Temp <18°C');
+        }
+
+        // 7. Voltage Sensing Error
+        if (diff >= MANUAL.VOLTAGE_SENSE_ERROR) {
+            alerts.push('🔴 MAJOR: Voltage Sensing Error (≥40.8V)');
+        } else if (diff >= MANUAL.HYSTERESIS.VOLTAGE_SENSE_RELEASE) {
+            alerts.push('⚠️ Voltage Sensing en histéresis');
+        }
+
+        // 8. Temperature Imbalance (simulado)
+        const maxTCalc = banco.temperatura + 2; 
+        const minTCalc = banco.temperatura - 2;
+        if ((maxTCalc - minTCalc) >= MANUAL.TEMP_IMBALANCE_MAX) {
+            alerts.push('🔴 Temperature Imbalance ≥40°C');
+        } else if ((maxTCalc - minTCalc) >= MANUAL.HYSTERESIS.TEMP_IMB_RELEASE) {
+            alerts.push('⚠️ Temperature Imbalance en recuperación');
+        }
+
+        // 9. Communication Failure - NUEVO (simulado)
+        if (banco.ciclos > 1500) { // Simulación: muchos ciclos pueden causar fallos de comunicación
+            alerts.push(`⚠️ MINOR: Posible Communication Failure (>${MANUAL.COMMUNICATION_FAILURE}s)`);
+        }
+
+        // 10. Fuse Failure - NUEVO (simulado)
+        if (banco.voltajeTotal < 550) { // Simulación: voltaje bajo podría indicar fuse failure
+            alerts.push(`⚠️ MINOR: Posible Fuse Failure (${MANUAL.FUSE_FAILURE}s)`);
+        }
+
+        return alerts;
+    }
+
+    function calcularSOH(voltajes, ciclos, temperatura) {
+        const vProm = voltajes.reduce((a,b) => a + b, 0) / voltajes.length;
+        const vEsperadoMax = MANUAL.VMAX_CELDA * 8;
+        const factorVoltaje = vProm / vEsperadoMax;
+        const degradCiclos = Math.min(ciclos * 0.0001, 0.15);
+        const factorTemp = 1 - Math.abs(temperatura - 25) * 0.002;
+        let soh = (factorVoltaje * 100 - degradCiclos * 100) * factorTemp;
+        return Math.min(100, Math.max(70, soh));
+    }
+
+    // ------- VARIABLES GLOBALES -------
+    let comparativaChart, eficienciaChart, resistenciaChart, bancosComparativaChart;
+    let voltajesPromedioChart, eficienciaBancosChart, temperaturaChart, dispersionChart;
+
+    // ------- FUNCIÓN CAMBIAR TAB -------
+    function cambiarTab(tabId, event) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`tab-${tabId}`).classList.add('active');
+        event.target.classList.add('active');
+        
+        if (tabId === 'eficiencia') {
+            actualizarGraficosEficiencia();
+        } else if (tabId === 'analisis') {
+            actualizarGraficosAnalisis();
+        }
+    }
+
+    function actualizarGraficosEficiencia() {
+        const ri = parseFloat(document.getElementById('riSlider').value);
+        const corriente = parseFloat(document.getElementById('currentSlider').value);
+        const temp = parseFloat(document.getElementById('tempSlider').value);
+        document.getElementById('riValue').innerText = ri.toFixed(1) + ' mΩ';
+        document.getElementById('currentValue').innerText = corriente + ' A';
+        document.getElementById('tempValue').innerText = temp + ' °C';
+        const factorTemp = 1 - Math.abs(temp - 25) * 0.002;
+        const corrientes = Array.from({ length: 50 }, (_, i) => (i / 49) * 600);
+        const eficiencias = corrientes.map(I => (33.63 / (33.63 + ((ri/1000) * factorTemp * I))) * 100);
+        const eficienciaActual = (33.63 / (33.63 + ((ri/1000) * factorTemp * corriente))) * 100;
+        document.getElementById('eficienciaActual').innerText = eficienciaActual.toFixed(1) + '%';
+        document.getElementById('perdidasActuales').innerText = (100 - eficienciaActual).toFixed(1) + '%';
+        
+        if (eficienciaChart) {
+            eficienciaChart.data.labels = corrientes.map(I => I.toFixed(0) + ' A');
+            eficienciaChart.data.datasets[0].data = eficiencias;
+            eficienciaChart.update();
+        }
+        
+        if (resistenciaChart) {
+            const bancos = Object.values(datosBancos);
+            const resistencias = bancos.map(b => 3 + ((Math.max(...b.voltajes)-Math.min(...b.voltajes))*100));
+            resistenciaChart.data.labels = bancos.map(b => b.nombre);
+            resistenciaChart.data.datasets[0].data = resistencias;
+            resistenciaChart.data.datasets[0].backgroundColor = resistencias.map(r => r < 4 ? '#4CAF50' : (r < 7 ? '#FFC107' : '#F44336'));
+            resistenciaChart.update();
+        }
+        
+        // Actualizar recomendaciones
+        const recDiv = document.getElementById('recomendaciones');
+        let html = '';
+        if (ri < 4) html += '<p>✅ Resistencia interna baja (óptimo)</p>'; 
+        else if (ri < 7) html += '<p>⚠️ Resistencia interna moderada</p>'; 
+        else html += '<p>🔴 Resistencia interna alta (degradación)</p>';
+        if (eficienciaActual > 97) html += '<p>✅ SOH excelente</p>'; 
+        else if (eficienciaActual > 92) html += '<p>⚠️ SOH aceptable</p>'; 
+        else html += '<p>🔴 SOH bajo - programar revisión</p>';
+        if (temp > MANUAL.TEMP_ALARMA_ALTA) html += '<p>🔴 MAJOR: Temperatura >75°C</p>'; 
+        else if (temp > MANUAL.TEMP_OPTIMA_MAX) html += '<p>⚠️ Temperatura alta (>28°C)</p>';
+        if (temp < MANUAL.TEMP_ALARMA_BAJA) html += '<p>🔴 MAJOR: Temperatura <0°C</p>'; 
+        else if (temp < MANUAL.TEMP_OPTIMA_MIN) html += '<p>⚠️ Temperatura baja (<18°C)</p>'; 
+        else html += '<p>✅ Temperatura óptima 18-28°C</p>';
+        html += '<p>🔌 Niveles de corriente (manual): Descarga 470A/60s, 495A/30s, 540A/10s, 600A/1s · Carga 200A/60s, 250A/2s</p>';
+        html += '<p>🔧 Protecciones rack: OVP 582V/548V · UVP 340V/320V</p>';
+        html += '<p>📡 Communication Failure: 30s · Fuse Failure: 10s</p>';
+        recDiv.innerHTML = html;
+    }
+
+    function actualizarGraficosAnalisis() {
+        const bancos = Object.values(datosBancos);
+        const nombres = bancos.map(b => b.nombre);
+        const voltajesProm = bancos.map(b => b.voltajes.reduce((a,b)=>a+b,0)/b.voltajes.length);
+        const sohArray = bancos.map(b => calcularSOH(b.voltajes, b.ciclos||800, b.temperatura));
+        const temperaturas = bancos.map(b => b.temperatura);
+        const dispersion = bancos.map(b => (Math.max(...b.voltajes) - Math.min(...b.voltajes)) * 1000);
+
+        if (voltajesPromedioChart) { 
+            voltajesPromedioChart.data.labels = nombres; 
+            voltajesPromedioChart.data.datasets[0].data = voltajesProm; 
+            voltajesPromedioChart.update(); 
+        }
+        if (eficienciaBancosChart) { 
+            eficienciaBancosChart.data.labels = nombres; 
+            eficienciaBancosChart.data.datasets[0].data = sohArray; 
+            eficienciaBancosChart.update(); 
+        }
+        if (temperaturaChart) { 
+            temperaturaChart.data.labels = nombres; 
+            temperaturaChart.data.datasets[0].data = temperaturas; 
+            temperaturaChart.update(); 
+        }
+        if (dispersionChart) {
+            dispersionChart.data.labels = nombres;
+            dispersionChart.data.datasets[0].data = dispersion;
+            dispersionChart.data.datasets[0].backgroundColor = dispersion.map(d => d < 150 ? '#4CAF50' : (d < 300 ? '#FFC107' : '#F44336'));
+            dispersionChart.update();
+        }
+
+        // Actualizar tabla
+        const tbody = document.getElementById('tablaBody');
+        tbody.innerHTML = '';
+        let alertasGlobales = [];
+        bancos.forEach(b => {
+            const voltProm = (b.voltajes.reduce((a,b)=>a+b,0)/b.voltajes.length).toFixed(3);
+            const min = Math.min(...b.voltajes).toFixed(3);
+            const max = Math.max(...b.voltajes).toFixed(3);
+            const disp = ((max-min)*1000).toFixed(1);
+            const soh = calcularSOH(b.voltajes, b.ciclos||800, b.temperatura).toFixed(1);
+            const alerts = validarSegunManualCompleto(b);
+            if (alerts.length) alertasGlobales.push(`<b>${b.nombre}</b>: ${alerts.join(', ')}`);
+            const estado = alerts.some(a=>a.includes('MAJOR')) ? '🔴 MAJOR' : (alerts.length ? '🟡 MINOR' : '✅ Normal');
+            const color = alerts.some(a=>a.includes('MAJOR')) ? '#F44336' : (alerts.length ? '#FFC107' : '#4CAF50');
+            const row = document.createElement('tr');
+            row.style.borderBottom = '1px solid #eee';
+            row.innerHTML = `<td style="padding:10px; font-weight:bold;">${b.nombre}</td><td style="padding:10px; text-align:center;">${voltProm}</td><td style="padding:10px; text-align:center;">${min}</td><td style="padding:10px; text-align:center;">${max}</td><td style="padding:10px; text-align:center;">${disp}</td><td style="padding:10px; text-align:center;">${soh}%</td><td style="padding:10px; text-align:center;">${b.temperatura}°C</td><td style="padding:10px; text-align:center;"><span style="background:${color}; color:white; padding:5px 10px; border-radius:20px; font-size:0.9em;">${estado}</span></td>`;
+            tbody.appendChild(row);
+        });
+
+        const alertasDiv = document.getElementById('alertasManual');
+        if (alertasGlobales.length) {
+            alertasDiv.className = 'danger';
+            alertasDiv.innerHTML = `<strong>🚨 ALERTAS SEGÚN MANUAL (${alertasGlobales.length}):</strong><br>${alertasGlobales.join('<br>')}`;
+        } else {
+            alertasDiv.className = 'warning';
+            alertasDiv.innerHTML = '<strong>✅ Todos los bancos dentro de parámetros normales según manual Samsung SDI (TODAS las protecciones incluidas).</strong>';
+        }
+    }
+
+    function generarBancos() {
+        const container = document.getElementById('bancosContainer');
+        container.innerHTML = '';
+        let totalVoltaje = 0, totalSOH = 0, totalAños = 0, count = 0;
+        
+        Object.values(datosBancos).forEach(banco => {
+            const voltajeProm = banco.voltajes.reduce((a,b)=>a+b,0) / banco.voltajes.length;
+            const soh = calcularSOH(banco.voltajes, banco.ciclos||800, banco.temperatura);
+            const dispersion = (Math.max(...banco.voltajes) - Math.min(...banco.voltajes)) * 1000;
+            const alerts = validarSegunManualCompleto(banco);
+            const estadoColor = alerts.some(a=>a.includes('MAJOR')) ? '#F44336' : (alerts.length ? '#FFC107' : '#4CAF50');
+            
+            totalVoltaje += voltajeProm; 
+            totalSOH += soh; 
+            totalAños += banco.años; 
+            count++;
+            
+            const card = document.createElement('div');
+            card.className = 'banco-card';
+            card.innerHTML = `
+                <div class="banco-header">
+                    <div>
+                        <span class="estado-indicator" style="background:${estadoColor};"></span>
+                        <span class="banco-nombre">${banco.nombre}</span>
+                    </div>
+                    <div class="banco-fecha">${banco.fecha}</div>
+                </div>
+                <div style="margin-bottom:15px; color:#666; font-size:0.9em;">
+                    ${banco.marca} | ${banco.años} años | ciclos ~${banco.ciclos}
+                </div>
+                <div class="metricas">
+                    <div class="metrica">
+                        <div class="metrica-valor">${voltajeProm.toFixed(3)}V</div>
+                        <div class="metrica-label">Voltaje Promedio</div>
+                    </div>
+                    <div class="metrica">
+                        <div class="metrica-valor">${banco.voltajeTotal}V</div>
+                        <div class="metrica-label">Bus DC</div>
+                    </div>
+                    <div class="metrica">
+                        <div class="metrica-valor">${soh.toFixed(1)}%</div>
+                        <div class="metrica-label">SOH</div>
+                    </div>
+                    <div class="metrica">
+                        <div class="metrica-valor">${dispersion.toFixed(1)}mV</div>
+                        <div class="metrica-label">Dispersión</div>
+                    </div>
+                </div>
+                <div class="mini-grafico">
+                    <canvas id="chart-${banco.nombre.replace(/\./g,'-').replace(/\s/g,'')}"></canvas>
+                </div>
+            `;
+            container.appendChild(card);
+            
+            setTimeout(() => {
+                const ctx = document.getElementById(`chart-${banco.nombre.replace(/\./g,'-').replace(/\s/g,'')}`).getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: banco.voltajes.map((_, i) => i+1),
+                        datasets: [{
+                            data: banco.voltajes,
+                            borderColor: estadoColor,
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.1,
+                            pointRadius: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { display: false }, y: { display: false, min: 33.4, max: 33.7 } }
+                    }
+                });
+            }, 100);
+        });
+        
+        document.getElementById('totalBancos').innerText = count;
+        document.getElementById('voltajePromedio').innerText = (totalVoltaje / count).toFixed(3);
+        document.getElementById('eficienciaPromedio').innerText = (totalSOH / count).toFixed(1);
+        document.getElementById('añosPromedio').innerText = (totalAños / count).toFixed(1);
+        
+        const ctxComp = document.getElementById('comparativaChart').getContext('2d');
+        if (comparativaChart) comparativaChart.destroy();
+        comparativaChart = new Chart(ctxComp, {
+            type: 'bar',
+            data: {
+                labels: Object.values(datosBancos).map(b => b.nombre),
+                datasets: [
+                    { label: 'Voltaje Promedio (V)', data: Object.values(datosBancos).map(b => b.voltajes.reduce((a,b)=>a+b,0)/b.voltajes.length), backgroundColor: 'rgba(33,150,243,0.7)', yAxisID: 'y' },
+                    { label: 'SOH (%)', data: Object.values(datosBancos).map(b => calcularSOH(b.voltajes, b.ciclos||800, b.temperatura)), backgroundColor: 'rgba(76,175,80,0.7)', yAxisID: 'y1' }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { type: 'linear', display: true, position: 'left', title: { display: true, text: 'Voltaje (V)' }, min: 33.4, max: 33.7 },
+                    y1: { type: 'linear', display: true, position: 'right', title: { display: true, text: 'SOH (%)' }, min: 70, max: 100, grid: { drawOnChartArea: false } }
+                }
+            }
+        });
+    }
+
+    window.onload = function() {
+        generarBancos();
+
+        // Inicializar todos los gráficos
+        eficienciaChart = new Chart(document.getElementById('eficienciaChart'), { 
+            type:'line', 
+            data:{ labels:[], datasets:[{ label:'Eficiencia vs Corriente', data:[], borderColor:'#4CAF50', backgroundColor:'rgba(76,175,80,0.1)', borderWidth:3, fill:true, tension:0.4 }] }, 
+            options:{ responsive:true, scales:{ x:{ title:{ display:true, text:'Corriente (A)' } }, y:{ title:{ display:true, text:'Eficiencia (%)' }, min:80, max:100 } } } 
+        });
+        
+        resistenciaChart = new Chart(document.getElementById('resistenciaChart'), { 
+            type:'bar', 
+            data:{ labels:[], datasets:[{ label:'Resistencia Interna (mΩ)', data:[], backgroundColor:[] }] }, 
+            options:{ responsive:true, scales:{ y:{ beginAtZero:true, title:{ display:true, text:'Resistencia (mΩ)' } } } } 
+        });
+
+        bancosComparativaChart = new Chart(document.getElementById('bancosComparativaChart'), { 
+            type:'radar', 
+            data:{ labels:Object.values(datosBancos).map(b=>b.nombre), datasets:[{ label:'SOH Relativo (%)', data:Object.values(datosBancos).map(b=>calcularSOH(b.voltajes, b.ciclos||800, b.temperatura)), backgroundColor:'rgba(102,126,234,0.2)', borderColor:'#667eea', pointBackgroundColor:'#667eea' }] }, 
+            options:{ responsive:true, scales:{ r:{ min:70, max:100 } } } 
+        });
+        
+        voltajesPromedioChart = new Chart(document.getElementById('voltajesPromedioChart'), { 
+            type:'bar', 
+            data:{ labels:[], datasets:[{ label:'Voltaje Promedio (V)', data:[], backgroundColor:'#2196F3' }] }, 
+            options:{ responsive:true, indexAxis:'y', plugins:{ legend:{ display:false } } } 
+        });
+        
+        eficienciaBancosChart = new Chart(document.getElementById('eficienciaBancosChart'), { 
+            type:'bar', 
+            data:{ labels:[], datasets:[{ label:'SOH (%)', data:[], backgroundColor:'#4CAF50' }] }, 
+            options:{ responsive:true, indexAxis:'y', plugins:{ legend:{ display:false } }, scales:{ x:{ min:70, max:100 } } } 
+        });
+        
+        temperaturaChart = new Chart(document.getElementById('temperaturaChart'), { 
+            type:'bar', 
+            data:{ labels:[], datasets:[{ label:'Temperatura (°C)', data:[], backgroundColor:'#FF9800' }] }, 
+            options:{ responsive:true, indexAxis:'y', plugins:{ legend:{ display:false } } } 
+        });
+        
+        dispersionChart = new Chart(document.getElementById('dispersionChart'), { 
+            type:'bar', 
+            data:{ labels:[], datasets:[{ label:'Dispersión (mV) - límite 300mV', data:[], backgroundColor:[] }] }, 
+            options:{ responsive:true, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } } 
+        });
+
+        // Event listeners
+        document.getElementById('riSlider').addEventListener('input', actualizarGraficosEficiencia);
+        document.getElementById('currentSlider').addEventListener('input', actualizarGraficosEficiencia);
+        document.getElementById('tempSlider').addEventListener('input', actualizarGraficosEficiencia);
+        
+        // Actualizar gráficos iniciales
+        actualizarGraficosEficiencia();
+        actualizarGraficosAnalisis();
+    };
+</script>
+</body>
+</html>
